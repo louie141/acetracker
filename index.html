@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACE Baccalaureate & Apprenticeship Tracker (24/24)</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #131823;
+    --card-hover: #181f2d;
+    --border: #232d42;
+    --text: #eef2f8;
+    --muted: #8b98b2;
+    --accent: #3b82f6;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 20px 16px 60px;
+  }
+  .container { max-width: 1000px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .title-block h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+  .title-block p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .score-box {
+    text-align: right;
+    min-width: 210px;
+  }
+  .score-num {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--gold);
+  }
+  .score-num span { font-size: 1rem; color: var(--muted); font-weight: 600; }
+  .progress-track {
+    width: 100%;
+    height: 10px;
+    background: #1e2638;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button.filter-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button.filter-btn:hover { color: var(--text); border-color: #3a4a6b; }
+  button.filter-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .backup-btns { display: flex; gap: 8px; }
+  button.util-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  button.util-btn:hover { background: var(--card-hover); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+    .score-box { text-align: left; width: 100%; }
+  }
+  .badge-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--badge-color, var(--accent));
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .badge-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .badge-title { font-size: 1.08rem; font-weight: 700; }
+  .badge-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .tier-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: #1e2638;
+    color: var(--muted);
+  }
+  .tier-pill.bronze { background: rgba(180, 83, 9, 0.22); color: #fbbf24; }
+  .tier-pill.silver { background: rgba(148, 163, 184, 0.22); color: #e2e8f0; }
+  .tier-pill.gold { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .task-list { display: flex; flex-direction: column; gap: 9px; }
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .task-item:hover { background: rgba(255, 255, 255, 0.04); }
+  .task-item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 17px;
+    height: 17px;
+    accent-color: var(--badge-color, var(--accent));
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .task-content { flex: 1; }
+  .task-text { font-size: 0.9rem; display: block; }
+  .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
+  .task-meta {
+    display: inline-block;
+    font-size: 0.74rem;
+    color: var(--muted);
+    background: #1b2232;
+    padding: 2px 7px;
+    border-radius: 5px;
+    margin-top: 4px;
+  }
+  .proof-section {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .proof-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+  textarea.proof-notes {
+    width: 100%;
+    min-height: 54px;
+    background: #0d1119;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 0.83rem;
+    resize: vertical;
+  }
+  textarea.proof-notes:focus { outline: none; border-color: var(--accent); }
+  .photo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .photo-upload-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .photo-upload-label:hover { background: rgba(59, 130, 246, 0.2); }
+  input[type="file"] { display: none; }
+  .photo-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .thumb-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: pointer;
+  }
+  .thumb-del {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 999;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .modal.open { display: flex; }
+  .modal img { max-width: 95%; max-height: 90vh; border-radius: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-block">
+      <h1>ACE Baccalaureate &amp; Apprenticeship Tracker</h1>
+      <p>Target: 24/24 Gold Award + Mechanical / Aerospace Degree Apprenticeship</p>
+    </div>
+    <div class="score-box">
+      <div class="score-num" id="totalScore">0 <span>/ 24 pts</span></div>
+      <div style="font-size:0.8rem;color:var(--muted)" id="overallTier">Current Award: Building</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="filters" id="filterBar">
+      <button class="filter-btn active" data-filter="all">All Terms</button>
+      <button class="filter-btn" data-filter="dec">Dec 2026</button>
+      <button class="filter-btn" data-filter="jan">Jan 2027</button>
+      <button class="filter-btn" data-filter="febmar">Feb–Mar 2027</button>
+      <button class="filter-btn" data-filter="summer">Spring–Summer 2027</button>
+      <button class="filter-btn" data-filter="autumn">Sept–Dec 2027</button>
+    </div>
+    <div class="backup-btns">
+      <button class="util-btn" onclick="exportBackup()">Export Backup</button>
+      <button class="util-btn" onclick="document.getElementById('importFile').click()">Import Backup</button>
+      <input type="file" id="importFile" accept=".json" onchange="importBackup(event)">
+    </div>
+  </div>
+
+  <div class="grid" id="badgeGrid"></div>
+</div>
+
+<div class="modal" id="imgModal" onclick="this.classList.remove('open')">
+  <img id="modalImg" src="" alt="Proof preview">
+</div>
+
+<script>
+const BADGES = [
+  {
+    id: "wex",
+    title: "1. Work Experience",
+    color: "#3b82f6",
+    rule: "Bronze: 1 day | Silver: 5 days | Gold: 10 days or 3+ placements",
+    tasks: [
+      { id: "wex1", text: "Confirm Xylem placement dates with sister (5 days)", term: "dec", tag: "Dec 2026" },
+      { id: "wex2", text: "Apply for Bristol Year 12 Engineering WEX / insight days", term: "febmar", tag: "Feb–Mar 2027" },
+      { id: "wex3", text: "Complete Placement 1: Xylem engineering week", term: "summer", tag: "Summer 2027" },
+      { id: "wex4", text: "Complete Placement 2: Bristol aerospace / BAE contact shadowing", term: "summer", tag: "Summer 2027" },
+      { id: "wex5", text: "Complete Placement 3: Brother's accountancy firm (1–2 days)", term: "summer", tag: "Summer 2027" }
+    ],
+    calcPoints: (done) => {
+      const count = ["wex3","wex4","wex5"].filter(id => done[id]).length;
+      if (count >= 3) return 3;
+      if (done["wex3"] || count === 2) return 2;
+      if (count === 1) return 1;
+      return 0;
+    }
+  },
+  {
+    id: "careers",
+    title: "2. Careers",
+    color: "#10b981",
+    rule: "Gold: Careers appt + CV/PS review + mock interview + 1 open day + 1 apprenticeship event",
+    tasks: [
+      { id: "car0", text: "Register interest for 2027 Oxford Open Days", term: "dec", tag: "Done • Dec 2026", defaultDone: true },
+      { id: "car1", text: "Email Sixth Form lead to confirm CV review counts for PS review", term: "dec", tag: "By 18 Dec 2026" },
+      { id: "car2", text: "Book & attend 1-to-1 school Careers Appointment", term: "jan", tag: "Jan 2027" },
+      { id: "car3", text: "Complete Degree Apprenticeship CV Review with adviser", term: "jan", tag: "Jan 2027" },
+      { id: "car4", text: "Complete school Mock Interview", term: "jan", tag: "Jan–Feb 2027" },
+      { id: "car5", text: "Attend 1 Apprenticeship Event (Swindon/Bristol Fair or Airbus/RR live event)", term: "febmar", tag: "Feb 2027" },
+      { id: "car6", text: "Attend 1 Undergraduate Open Day (Bristol 18/19 Jun or Oxford 30 Jun/1 Jul)", term: "summer", tag: "June 2027" }
+    ],
+    calcPoints: (done) => {
+      const core = ["car2","car3","car4"].filter(id => done[id]).length;
+      if (core === 3 && done["car5"] && done["car6"]) return 3;
+      if (core === 3 && (done["car5"] || done["car6"])) return 2;
+      if (core >= 2) return 1;
+      return 0;
+    }
+  },
+  {
+    id: "access",
+    title: "3. Access Programme",
+    color: "#8b5cf6",
+    rule: "Bronze: Enrolled | Silver: Complete 1 programme | Gold: Complete 2 programmes",
+    tasks: [
+      { id: "acc0", text: "Proof in Mathematics online certificate (submit for Bronze check)", term: "dec", tag: "Completed", defaultDone: true },
+      { id: "acc1", text: "Apply for Sutton Trust UK Summer School — Engineering (opens 11 Jan)", term: "jan", tag: "11 Jan–4 Mar 2027" },
+      { id: "acc2", text: "Apply for Oxford UNIQ Engineering (opens mid-Dec/Jan)", term: "jan", tag: "Jan 2027" },
+      { id: "acc3", text: "Apply for Bristol / Bath / Oxford Engineering Subject Insight Day", term: "febmar", tag: "Feb–Mar 2027" },
+      { id: "acc4", text: "Apply for Sutton Trust Online (opens May 2027 — guaranteed backup)", term: "summer", tag: "May–Aug 2027" },
+      { id: "acc5", text: "Complete Access Programme #1", term: "summer", tag: "Summer 2027" },
+      { id: "acc6", text: "Complete Access Programme #2", term: "summer", tag: "Summer 2027" }
+    ],
+    calcPoints: (done) => {
+      if (done["acc5"] && done["acc6"]) return 3;
+      if (done["acc5"] || done["acc6"]) return 2;
+      if (done["acc0"] || done["acc1"] || done["acc2"] || done["acc3"] || done["acc4"]) return 1;
+      return 0;
+    }
+  },
+  {
+    id: "network",
+    title: "4. Networking",
+    color: "#06b6d4",
+    rule: "Bronze: LinkedIn | Silver: + School mentoring | Gold: + Networking event",
+    tasks: [
+      { id: "net1", text: "Create LinkedIn profile", term: "dec", tag: "Done", defaultDone: true },
+      { id: "net2", text: "Follow up with Bristol aerospace & BAE Systems contacts", term: "dec", tag: "Dec 2026" },
+      { id: "net3", text: "Sign up for school Mentoring Scheme when launched", term: "jan", tag: "Jan 2027" },
+      { id: "net4", text: "Attend an industry / apprenticeship networking event", term: "febmar", tag: "Feb 2027" }
+    ],
+    calcPoints: (done) => {
+      if (done["net1"] && done["net3"] && done["net4"]) return 3;
+      if (done["net1"] && done["net3"]) return 2;
+      if (done["net1"]) return 1;
+      return 0;
+    }
+  },
+  {
+    id: "research",
+    title: "5. Research Project",
+    color: "#f59e0b",
+    rule: "Silver: Individual presentation | Gold: EPQ (or school-approved equivalent)",
+    tasks: [
+      { id: "res1", text: "Ask Sixth Form lead if engineering project/report counts for Gold without EPQ", term: "dec", tag: "By 18 Dec 2026" },
+      { id: "res2", text: "Build & document Rover V2 (ESP32 + TB6612FNG) & Fusion 360 CAD", term: "dec", tag: "Dec 2026–Jan 2027" },
+      { id: "res3", text: "Deliver individual presentation on Rover V2 / Hydraulic Crane engineering", term: "febmar", tag: "Spring 2027" },
+      { id: "res4", text: "Complete Gold research requirement (EPQ or approved alternative)", term: "autumn", tag: "By Dec 2027" }
+    ],
+    calcPoints: (done) => {
+      if (done["res4"]) return 3;
+      if (done["res3"]) return 2;
+      if (done["res2"]) return 1;
+      return 0;
+    }
+  },
+  {
+    id: "ambassador",
+    title: "6. Ambassador",
+    color: "#ec4899",
+    rule: "Bronze: 1 event | Silver: 2 events | Gold: 4 events or lead 1 event",
+    tasks: [
+      { id: "amb1", text: "Support School Event #1: Open Evening", term: "dec", tag: "Done", defaultDone: true },
+      { id: "amb2", text: "Support School Event #2 (e.g., Year 10 Taster Day)", term: "summer", tag: "Summer 2027" },
+      { id: "amb3", text: "Support School Event #3 (e.g., First Day of Term Y12)", term: "autumn", tag: "Sept 2027" },
+      { id: "amb4", text: "Support School Event #4 (e.g., Future ACE Event Sept 2027) or Lead 1", term: "autumn", tag: "Sept 2027" }
+    ],
+    calcPoints: (done) => {
+      const c = ["amb1","amb2","amb3","amb4"].filter(id => done[id]).length;
+      if (c >= 4) return 3;
+      if (c >= 2) return 2;
+      if (c >= 1) return 1;
+      return 0;
+    }
+  },
+  {
+    id: "social",
+    title: "7. Social Action",
+    color: "#f97316",
+    rule: "Bronze: Take part | Silver: Plan & run/present | Gold: Lead larger project w/ measured impact",
+    tasks: [
+      { id: "soc1", text: "Choose a school charity fundraiser or STEM/book drive idea", term: "jan", tag: "Jan 2027" },
+      { id: "soc2", text: "Plan & launch the project with Sixth Form team approval", term: "febmar", tag: "Feb–Mar 2027" },
+      { id: "soc3", text: "Record measured impact (£ raised / items donated / students reached)", term: "summer", tag: "Summer 2027" }
+    ],
+    calcPoints: (done) => {
+      if (done["soc3"]) return 3;
+      if (done["soc2"]) return 2;
+      if (done["soc1"]) return 1;
+      return 0;
+    }
+  },
+  {
+    id: "enrichment",
+    title: "8. Enrichment",
+    color: "#6366f1",
+    rule: "Bronze: 1 term attendance | Silver: 6 wks volunteering | Gold: 12 wks volunteering OR lead a session",
+    tasks: [
+      { id: "enr1", text: "Ask Maths teacher on Wed 16 Dec to start as a Maths Mentor in Jan", term: "dec", tag: "Wed 16 Dec 2026" },
+      { id: "enr2", text: "Join Python Enrichment Club after Christmas", term: "jan", tag: "Jan 2027" },
+      { id: "enr3", text: "Complete 6 weeks of Maths Mentoring volunteering", term: "febmar", tag: "Feb 2027" },
+      { id: "enr4", text: "Complete 12 weeks Maths Mentoring OR lead 1 Python Club session", term: "summer", tag: "Spring–Summer 2027" }
+    ],
+    calcPoints: (done) => {
+      if (done["enr4"]) return 3;
+      if (done["enr3"]) return 2;
+      if (done["enr2"]) return 1;
+      return 0;
+    }
+  }
+];
+
+const STORAGE_KEY = "louie_ace_baccalaureate_v1";
+let state = loadState();
+let currentFilter = "all";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  const done = {};
+  BADGES.forEach(b => b.tasks.forEach(t => { if (t.defaultDone) done[t.id] = true; }));
+  return { done, notes: {}, photos: {} };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    alert("Storage limit reached — try removing large photos or exporting a backup.");
+  }
+}
+
+function render() {
+  const grid = document.getElementById("badgeGrid");
+  grid.innerHTML = "";
+  let totalPts = 0;
+
+  BADGES.forEach(badge => {
+    const pts = badge.calcPoints(state.done);
+    totalPts += pts;
+
+    const visibleTasks = currentFilter === "all"
+      ? badge.tasks
+      : badge.tasks.filter(t => t.term === currentFilter);
+
+    if (currentFilter !== "all" && visibleTasks.length === 0) return;
+
+    const tierLabel = pts === 3 ? "Gold (3/3)" : pts === 2 ? "Silver (2/3)" : pts === 1 ? "Bronze (1/3)" : "0/3 pts";
+    const tierClass = pts === 3 ? "gold" : pts === 2 ? "silver" : pts === 1 ? "bronze" : "";
+
+    const card = document.createElement("div");
+    card.className = "badge-card";
+    card.style.setProperty("--badge-color", badge.color);
+
+    let tasksHtml = "";
+    visibleTasks.forEach(t => {
+      const isChecked = !!state.done[t.id];
+      tasksHtml += `
+        <label class="task-item ${isChecked ? "done" : ""}">
+          <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleTask('${t.id}')">
+          <div class="task-content">
+            <span class="task-text">${t.text}</span>
+            <span class="task-meta">${t.tag}</span>
+          </div>
+        </label>
+      `;
+    });
+
+    const noteVal = state.notes[badge.id] || "";
+    const photoList = state.photos[badge.id] || [];
+    let thumbsHtml = "";
+    photoList.forEach((src, idx) => {
+      thumbsHtml += `
+        <div class="thumb-wrap">
+          <img src="${src}" alt="Evidence" onclick="openModal('${src}')">
+          <button class="thumb-del" title="Remove photo" onclick="deletePhoto('${badge.id}', ${idx})">&times;</button>
+        </div>
+      `;
+    });
+
+    card.innerHTML = `
+      <div class="badge-header">
+        <div>
+          <div class="badge-title">${badge.title}</div>
+          <div class="badge-sub">${badge.rule}</div>
+        </div>
+        <span class="tier-pill ${tierClass}">${tierLabel}</span>
+      </div>
+      <div class="task-list">${tasksHtml}</div>
+      <div class="proof-section">
+        <div class="photo-row">
+          <span class="proof-label">Evidence Notes &amp; Photos (for school sign-off)</span>
+          <label class="photo-upload-label">
+            + Add Photo
+            <input type="file" accept="image/*" onchange="addPhoto(event, '${badge.id}')">
+          </label>
+        </div>
+        <textarea class="proof-notes" placeholder="Log dates, supervisor names, links, or reflection notes..." oninput="updateNote('${badge.id}', this.value)">${noteVal}</textarea>
+        <div class="photo-thumbs">${thumbsHtml}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.getElementById("totalScore").innerHTML = `${totalPts} <span>/ 24 pts</span>`;
+  document.getElementById("progressFill").style.width = `${(totalPts / 24) * 100}%`;
+  const award = totalPts >= 20 ? "Gold Award Unlocked (20+)" : totalPts >= 14 ? "Silver Award Level (14+)" : totalPts >= 8 ? "Bronze Award Level (8+)" : "Building Toward 24/24";
+  document.getElementById("overallTier").textContent = award;
+}
+
+function toggleTask(id) {
+  state.done[id] = !state.done[id];
+  saveState();
+  render();
+}
+
+function updateNote(badgeId, val) {
+  state.notes[badgeId] = val;
+  saveState();
+}
+
+function addPhoto(event, badgeId) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+      const maxW = 800;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const compressed = canvas.toDataURL("image/jpeg", 0.75);
+      if (!state.photos[badgeId]) state.photos[badgeId] = [];
+      state.photos[badgeId].push(compressed);
+      saveState();
+      render();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function deletePhoto(badgeId, index) {
+  state.photos[badgeId].splice(index, 1);
+  saveState();
+  render();
+}
+
+function openModal(src) {
+  document.getElementById("modalImg").src = src;
+  document.getElementById("imgModal").classList.add("open");
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ace-baccalaureate-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && parsed.done) {
+        state = parsed;
+        saveState();
+        render();
+      }
+    } catch (err) {
+      alert("Invalid backup file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById("filterBar").addEventListener("click", (e) => {
+  if (!e.target.classList.contains("filter-btn")) return;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  e.target.classList.add("active");
+  currentFilter = e.target.dataset.filter;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
